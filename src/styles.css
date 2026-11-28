@@ -14,3 +14,79 @@ td.wage-total-label{background:#f3f7fd;color:#285c9e;text-align:left;padding:12p
 td.wage-total{font-size:13px;background:#edf4ff;border-top:2px solid #dce7f6}
 tfoot td{border-bottom:0}
 @media(max-width:650px){th.wage-col{min-width:92px}td.wage-cell,td.wage-total{font-size:11px;padding-left:6px;padding-right:6px}td.wage-total-label{font-size:11px;padding:10px 8px}}
+
+
+/* Compact fixed viewport layout: keep the complete attendance sheet on screen */
+html,body,#root{width:100%;height:100%;min-height:0;overflow:hidden}
+html,body{overscroll-behavior:none;touch-action:pan-x pan-y}
+body{position:fixed;inset:0}
+.app{height:100dvh;min-height:0;max-height:100dvh;overflow:hidden;display:flex;flex-direction:column;padding:0 18px 8px;gap:0}
+.topbar{height:58px;min-height:58px;flex:0 0 58px}
+.toolbar{padding:9px 0 7px;min-height:48px;flex:0 0 auto}
+.month-title{font-size:18px;gap:7px}
+.icon-btn{width:34px;height:34px}
+.summary{margin:2px 0 9px;gap:7px;flex:0 0 auto}
+.summary>div{padding:7px 10px;font-size:12px}
+.clear-data{padding:7px 10px}
+.table-card{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.table-head{padding:10px 13px 8px;flex:0 0 auto}
+.table-head h2{font-size:14px}
+.table-head p{font-size:10px}
+.table-scroll{flex:1 1 auto;min-height:0;overflow:hidden}
+table{width:100%;min-width:0;table-layout:fixed;white-space:normal}
+th{min-width:0;padding:6px 2px;font-size:10px}
+th.name-col{width:29%;min-width:0;padding-left:10px;text-align:left}
+th.total-col{width:12%;min-width:0}
+th.wage-col{width:17%;min-width:0}
+td{height:40px;padding:2px}
+td.name-cell{min-width:0;padding-left:9px;overflow:hidden}
+.employee-name{font-size:11px;max-width:calc(100% - 12px);gap:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.employee-name svg{width:10px;height:10px;flex:0 0 auto;opacity:.55}
+.remove-name{margin-left:0;padding:1px;opacity:.45}
+.check-cell{width:23px;height:23px;border-radius:6px;font-size:9px}
+.check-cell svg{width:13px;height:13px}
+td.total{font-size:12px}
+td.wage-cell,td.wage-total{font-size:10px;padding:2px 1px;overflow:hidden;text-overflow:clip}
+td.wage-total-label{font-size:10px;padding:7px 6px}
+td.wage-total{font-size:11px}
+.add-row{flex:0 0 auto;padding:8px 10px;gap:7px}
+.add-row input{font-size:11px;padding:7px 9px}
+.add-row .primary{font-size:11px;padding:7px 9px;white-space:nowrap}
+footer{flex:0 0 auto;padding:7px 0 2px;font-size:9px}
+@media(max-width:650px){
+ .app{padding:0 7px 5px}
+ .topbar{height:52px;min-height:52px;flex-basis:52px}
+ .brand{gap:7px}.brand b{font-size:13px}.brand small{font-size:9px}
+ .brand-icon.small{width:32px;height:32px}
+ .toolbar{padding:6px 0 5px;min-height:42px}
+ .month-title{font-size:15px;gap:5px}
+ .month-title svg{width:16px;height:16px}
+ .month-nav{gap:4px}.icon-btn{width:31px;height:31px}
+ .summary{gap:5px;margin:2px 0 7px}
+ .summary>div{padding:6px 7px;font-size:9px;gap:4px;border-radius:9px;min-width:0;flex:1}
+ .summary>div svg{width:14px;height:14px}
+ .summary>.clear-data{margin:0;padding:6px 7px;font-size:9px;border-radius:9px;flex:0 0 auto}
+ .summary>.clear-data svg{width:13px;height:13px}
+ .table-head{padding:8px 9px 6px}
+ .table-head h2{font-size:12px}
+ .table-head p{font-size:9px;line-height:1.35;max-width:220px}
+ th.name-col{width:29%;padding-left:7px}
+ th.total-col{width:12%}
+ th.wage-col{width:17%}
+ th{font-size:9px;padding:5px 1px}
+ th small{font-size:8px}
+ td{height:38px}
+ td.name-cell{padding-left:7px}
+ .employee-name{font-size:10px;max-width:calc(100% - 8px)}
+ .remove-name{display:none}
+ .check-cell{width:22px;height:22px;font-size:8px}
+ td.total{font-size:11px}
+ td.wage-cell,td.wage-total{font-size:9px;padding:1px 0}
+ td.wage-total-label{font-size:9px;padding:6px 4px}
+ td.wage-total{font-size:10px}
+ .add-row{padding:7px 8px;gap:6px}
+ .add-row input{font-size:10px;padding:6px 8px}
+ .add-row .primary{font-size:10px;padding:6px 8px}
+ footer{padding:5px 0 1px;font-size:8px}
+ .month-picker{position:absolute;z-index:4;left:7px;right:7px;top:105px;max-height:calc(100dvh - 115px);overflow:auto}
+}
