@@ -5,7 +5,7 @@ import { CalendarDays, Check, ChevronLeft, ChevronRight, Plus, X, Pencil, Trash2
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 const supabase = url && key ? createClient(url, key) : null;
-type Employee = { id: string; name: string; sort_order: number; is_active: boolean };
+type Employee = { id: string; name: string; sort_order: number; is_active: boolean; wage_per_day: number };
 type RecordRow = { id: string; employee_id: string; work_date: string; status: 'present'; day_fraction: number };
 const thaiMonths = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 const fmtMonth = (d: Date) => thaiMonths[d.getMonth()] + ' ' + (d.getFullYear()+543);
@@ -13,6 +13,7 @@ const iso = (d: Date) => [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0')
 const parse = (s: string) => { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d); };
 const sameDay = (a: Date,b: Date) => iso(a)===iso(b);
 const fmtTotal = (n: number) => Number.isInteger(n) ? String(n) : n.toFixed(1);
+const fmtMoney = (n: number) => '฿' + n.toLocaleString('th-TH',{minimumFractionDigits:0,maximumFractionDigits:2});
 
 export default function App() {
  const [employees,setEmployees] = useState<Employee[]>([]);
@@ -22,6 +23,7 @@ export default function App() {
  const [selected,setSelected] = useState<string|null>(null);
  const [editing,setEditing] = useState<Employee|null>(null);
  const [name,setName] = useState('');
+ const [wageInput,setWageInput] = useState('0');
  const [busy,setBusy] = useState(false);
  const [notice,setNotice] = useState('');
  const [confirmClear,setConfirmClear] = useState(false);
@@ -47,8 +49,10 @@ export default function App() {
  }
  async function saveRename(){
   if(!editing||!supabase||!name.trim())return;
-  const {error}=await supabase.from('employees').update({name:name.trim()}).eq('id',editing.id);
-  if(error)setNotice(error.message); else {setEditing(null);setName('');load();}
+  const wage=Number(wageInput);
+  if(!Number.isFinite(wage)||wage<0){setNotice('กรุณากรอกค่าแรงเป็นตัวเลขตั้งแต่ 0 ขึ้นไป');return;}
+  const {error}=await supabase.from('employees').update({name:name.trim(),wage_per_day:wage}).eq('id',editing.id);
+  if(error)setNotice(error.message); else {setEditing(null);setName('');setWageInput('0');load();}
  }
  async function toggleRecord(emp:Employee,date:string){
   if(!supabase)return;
@@ -78,7 +82,11 @@ export default function App() {
  }
  const days=useMemo(()=>{const start=new Date(month.getFullYear(),month.getMonth(),1),end=new Date(month.getFullYear(),month.getMonth()+1,0);return Array.from({length:end.getDate()},(_,i)=>new Date(start.getFullYear(),start.getMonth(),i+1));},[month]);
  const shortDays=days.slice(-4);
- const count=(id:string)=>fmtTotal(records.filter(r=>r.employee_id===id).reduce((sum,r)=>sum+Number(r.day_fraction??1),0));
+ const daySum=(id:string)=>records.filter(r=>r.employee_id===id).reduce((sum,r)=>sum+Number(r.day_fraction??1),0);
+ const count=(id:string)=>fmtTotal(daySum(id));
+ const monthlyWage=(emp:Employee)=>daySum(emp.id)*Number(emp.wage_per_day??0);
+ const allWages=employees.reduce((sum,emp)=>sum+monthlyWage(emp),0);
+ const allDays=employees.reduce((sum,emp)=>sum+daySum(emp.id),0);
  const isPresent=(id:string,d:Date)=>records.some(r=>r.employee_id===id&&r.work_date===iso(d));
  const goMonth=(delta:number)=>setMonth(new Date(month.getFullYear(),month.getMonth()+delta,1));
  const selectedParts=selected?.includes('|')?selected.split('|'):null;
@@ -94,10 +102,10 @@ export default function App() {
    <button className="clear-data" onClick={()=>setConfirmClear(true)}><Trash2 size={16}/>ลบข้อมูล</button>
   </section>
   <section className="table-card"><div className="table-head"><div><h2>ตารางเช็คชื่อ</h2><p>แตะช่องวันที่เพื่อบันทึกการมาทำงาน · วันที่อนาคตไม่สามารถเช็คชื่อได้</p></div><span className="month-chip">{fmtMonth(month)}</span></div>
-   <div className="table-scroll"><table><thead><tr><th className="name-col">รายชื่อพนักงาน</th>{shortDays.map(d=><th key={iso(d)} className={sameDay(d,today)?'today-col':''}>{d.getDate()}<small>{['อา','จ','อ','พ','พฤ','ศ','ส'][d.getDay()]}</small></th>)}<th className="total-col">รวม</th></tr></thead>
-   <tbody>{employees.map(emp=><tr key={emp.id}><td className="name-cell"><button className="employee-name" onClick={()=>{setEditing(emp);setName(emp.name);}}>{emp.name}<Pencil size={12}/></button><button className="remove-name" onClick={()=>removeEmployee(emp)} title="ลบรายชื่อ"><Trash2 size={13}/></button></td>
+   <div className="table-scroll"><table><thead><tr><th className="name-col">รายชื่อพนักงาน</th>{shortDays.map(d=><th key={iso(d)} className={sameDay(d,today)?'today-col':''}>{d.getDate()}<small>{['อา','จ','อ','พ','พฤ','ศ','ส'][d.getDay()]}</small></th>)}<th className="total-col">รวมวัน</th><th className="wage-col">ค่าแรง</th></tr></thead>
+   <tbody>{employees.map(emp=><tr key={emp.id}><td className="name-cell"><button className="employee-name" onClick={()=>{setEditing(emp);setName(emp.name);setWageInput(String(emp.wage_per_day??0));}}>{emp.name}<Pencil size={12}/></button><button className="remove-name" onClick={()=>removeEmployee(emp)} title="ลบรายชื่อ"><Trash2 size={13}/></button></td>
    {shortDays.map(d=>{const record=records.find(r=>r.employee_id===emp.id&&r.work_date===iso(d));const future=d>today;return <td key={iso(d)} className={sameDay(d,today)?'today-col':''}><button disabled={future} className={'check-cell '+(record?'checked':'')} onClick={()=>record?setSelected(emp.id+'|'+iso(d)):toggleRecord(emp,iso(d))}>{record?(Number(record.day_fraction)===0.5?'1/2':<Check size={16}/>):''}</button></td>;})}
-   <td className="total">{count(emp.id)}</td></tr>)}</tbody></table>{!employees.length&&!busy&&<div className="empty"><Users size={28}/><b>ยังไม่มีรายชื่อพนักงาน</b><span>เพิ่มรายชื่อด้านล่างเพื่อเริ่มเช็คชื่อ</span></div>}</div>
+   <td className="total">{count(emp.id)}</td><td className="wage-cell">{fmtMoney(monthlyWage(emp))}</td></tr>)}</tbody><tfoot><tr><td className="wage-total-label" colSpan={5}>รวมค่าแรงทั้งหมด</td><td className="total">{fmtTotal(allDays)}</td><td className="wage-total">{fmtMoney(allWages)}</td></tr></tfoot></table>{!employees.length&&!busy&&<div className="empty"><Users size={28}/><b>ยังไม่มีรายชื่อพนักงาน</b><span>เพิ่มรายชื่อด้านล่างเพื่อเริ่มเช็คชื่อ</span></div>}</div>
    <div className="add-row"><input value={name} onChange={e=>setName(e.target.value)} placeholder="พิมพ์ชื่อพนักงานใหม่..." onKeyDown={e=>e.key==='Enter'&&addEmployee()}/><button className="primary" onClick={addEmployee}><Plus size={17}/>เพิ่มชื่อ</button></div>
   </section>
   {notice&&<div className="notice" onClick={()=>setNotice('')}>{notice} <X size={14}/></div>}
@@ -109,7 +117,7 @@ export default function App() {
    <button className="danger full" onClick={()=>{if(selectedEmployee)toggleRecord(selectedEmployee,selectedRecord.work_date);setSelected(null);}}>ลบการเช็คชื่อ</button><button className="secondary full" onClick={()=>setSelected(null)}>ปิด</button>
   </div></div>}
   {confirmClear&&<div className="overlay" onClick={()=>setConfirmClear(false)}><div className="dialog confirm-dialog" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setConfirmClear(false)}><X/></button><div className="dialog-icon warning-icon"><Trash2/></div><h3>ยืนยันการลบข้อมูล</h3><p>ต้องการลบข้อมูลเช็คชื่อทั้งหมดของ</p><p className="detail-name">{fmtMonth(month)} ใช่หรือไม่?</p><p className="confirm-warning">ข้อมูลที่ลบแล้วจะไม่สามารถกู้คืนได้</p><button className="danger full" onClick={clearMonth}>ยืนยันลบข้อมูล</button><button className="secondary full" onClick={()=>setConfirmClear(false)}>ยกเลิก</button></div></div>}
-  {editing&&<div className="overlay" onClick={()=>setEditing(null)}><div className="dialog" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setEditing(null)}><X/></button><h3>แก้ไขรายชื่อพนักงาน</h3><label>ชื่อพนักงาน<input autoFocus value={name} onChange={e=>setName(e.target.value)}/></label><button className="primary full" onClick={saveRename}>บันทึก</button><button className="secondary full" onClick={()=>setEditing(null)}>ยกเลิก</button></div></div>}
+  {editing&&<div className="overlay" onClick={()=>setEditing(null)}><div className="dialog" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setEditing(null)}><X/></button><h3>แก้ไขรายชื่อพนักงาน</h3><label>ชื่อพนักงาน<input autoFocus value={name} onChange={e=>setName(e.target.value)}/></label><label>ค่าแรงต่อวัน (บาท)<input type="number" min="0" step="0.01" inputMode="decimal" value={wageInput} onChange={e=>setWageInput(e.target.value)} placeholder="เช่น 400"/></label><button className="primary full" onClick={saveRename}>บันทึก</button><button className="secondary full" onClick={()=>setEditing(null)}>ยกเลิก</button></div></div>}
   <footer>ระบบเช็คชื่อการทำงาน · ข้อมูลบันทึกออนไลน์</footer>
  </main>;
 }
