@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { createClient, type Session } from '@supabase/supabase-js';
-import { CalendarDays, Check, ChevronLeft, ChevronRight, LogOut, Plus, X, Pencil, Trash2, Users, CalendarCheck } from 'lucide-react';
+import { createClient } from '@supabase/supabase-js';
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Plus, X, Pencil, Trash2, Users, CalendarCheck } from 'lucide-react';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -14,18 +14,13 @@ const parse = (s: string) => { const [y,m,d] = s.split('-').map(Number); return 
 const sameDay = (a: Date,b: Date) => iso(a)===iso(b);
 
 export default function App() {
- const [session,setSession] = useState<Session|null>(null);
- const [email,setEmail] = useState(''); const [password,setPassword] = useState('');
- const [authMode,setAuthMode] = useState<'in'|'up'>('in'); const [authError,setAuthError] = useState('');
  const [employees,setEmployees] = useState<Employee[]>([]); const [records,setRecords] = useState<RecordRow[]>([]);
  const [month,setMonth] = useState(new Date()); const [calendar,setCalendar] = useState(false);
  const [selected,setSelected] = useState<string|null>(null); const [editing,setEditing] = useState<Employee|null>(null);
  const [name,setName] = useState(''); const [busy,setBusy] = useState(false); const [notice,setNotice] = useState('');
  const today = new Date(); today.setHours(0,0,0,0);
- useEffect(()=>{ if(!supabase) return; supabase.auth.getSession().then(({data})=>setSession(data.session)); const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setSession(s)); return ()=>subscription.unsubscribe(); },[]);
- useEffect(()=>{ if(session) load(); },[session,month]);
+ useEffect(()=>{ load(); },[month]);
  async function load(){ if(!supabase)return; setBusy(true); const start=new Date(month.getFullYear(),month.getMonth(),1); const end=new Date(month.getFullYear(),month.getMonth()+1,0); const [e,r]=await Promise.all([supabase.from('employees').select('*').eq('is_active',true).order('sort_order'),supabase.from('attendance_records').select('*').gte('work_date',iso(start)).lte('work_date',iso(end))]); if(e.error||r.error)setNotice(e.error?.message||r.error?.message||'โหลดข้อมูลไม่สำเร็จ'); else {setEmployees(e.data||[]);setRecords(r.data||[]);} setBusy(false); }
- async function auth(){ if(!supabase){setAuthError('ยังไม่ได้ตั้งค่า Supabase');return;} setAuthError(''); const res=authMode==='in'?await supabase.auth.signInWithPassword({email,password}):await supabase.auth.signUp({email,password}); if(res.error)setAuthError(res.error.message); else if(authMode==='up'&&!res.data.session)setAuthError('สมัครสำเร็จ กรุณาตรวจสอบอีเมลเพื่อยืนยันบัญชี'); }
  async function addEmployee(){ const n=name.trim(); if(!n||!supabase)return; const {error}=await supabase.from('employees').insert({name:n,sort_order:employees.length}); if(error)setNotice(error.message); else {setName('');load();} }
  async function saveRename(){ if(!editing||!supabase||!name.trim())return; const {error}=await supabase.from('employees').update({name:name.trim()}).eq('id',editing.id); if(error)setNotice(error.message); else {setEditing(null);setName('');load();} }
  async function toggleRecord(emp:Employee,date:string){ if(!supabase)return; const existing=records.find(r=>r.employee_id===emp.id&&r.work_date===date); const result=existing?await supabase.from('attendance_records').delete().eq('id',existing.id):await supabase.from('attendance_records').insert({employee_id:emp.id,work_date:date,status:'present'}); if(result.error)setNotice(result.error.message); else load(); }
@@ -35,8 +30,7 @@ export default function App() {
  const count=(id:string)=>records.filter(r=>r.employee_id===id).length;
  const isPresent=(id:string,d:Date)=>records.some(r=>r.employee_id===id&&r.work_date===iso(d));
  const goMonth=(delta:number)=>setMonth(new Date(month.getFullYear(),month.getMonth()+delta,1));
- if(!session) return <main className="auth"><div className="auth-card"><div className="brand-icon"><CalendarCheck size={30}/></div><h1>ระบบเช็คชื่อการทำงาน</h1><p>เข้าสู่ระบบเพื่อจัดการเวลาเข้างาน</p><form onSubmit={e=>{e.preventDefault();auth();}}><label>อีเมล<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required placeholder="name@example.com"/></label><label>รหัสผ่าน<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={6} placeholder="อย่างน้อย 6 ตัวอักษร"/></label>{authError&&<div className="error">{authError}</div>}<button className="primary full">{authMode==='in'?'เข้าสู่ระบบ':'สร้างบัญชี'}</button></form><button className="link" onClick={()=>setAuthMode(authMode==='in'?'up':'in')}>{authMode==='in'?'ยังไม่มีบัญชี? สมัครใช้งาน':'มีบัญชีแล้ว? เข้าสู่ระบบ'}</button></div></main>;
- return <main className="app"><header className="topbar"><div className="brand"><span className="brand-icon small"><CalendarCheck size={21}/></span><div><b>เช็คชื่อการทำงาน</b><small>ระบบบันทึกเวลาทำงาน</small></div></div><button className="icon-btn logout" title="ออกจากระบบ" onClick={()=>supabase?.auth.signOut()}><LogOut size={18}/></button></header>
+ return <main className="app"><header className="topbar"><div className="brand"><span className="brand-icon small"><CalendarCheck size={21}/></span><div><b>เช็คชื่อการทำงาน</b><small>ระบบบันทึกเวลาทำงาน</small></div></div></header>
  <section className="toolbar"><button className="month-title" onClick={()=>setCalendar(!calendar)}><CalendarDays size={19}/>{fmtMonth(month)}<span className="hint">ดูทั้งเดือน</span></button><div className="month-nav"><button className="icon-btn" onClick={()=>goMonth(-1)}><ChevronLeft/></button><button className="icon-btn" onClick={()=>goMonth(1)}><ChevronRight/></button></div></section>
  {calendar&&<section className="month-picker"><div className="picker-head"><button className="icon-btn" onClick={()=>goMonth(-1)}><ChevronLeft/></button><b>{month.getFullYear()+543}</b><button className="icon-btn" onClick={()=>goMonth(1)}><ChevronRight/></button></div><div className="months">{thaiMonths.map((m,i)=><button className={i===month.getMonth()?'chosen':''} key={m} onClick={()=>{setMonth(new Date(month.getFullYear(),i,1));setCalendar(false);}}>{m}</button>)}</div><div className="date-grid">{days.map(d=><button key={iso(d)} disabled={d>today} className={sameDay(d,today)?'today':''} onClick={()=>{setSelected(iso(d));setCalendar(false);}}>{d.getDate()}</button>)}</div></section>}
  <section className="summary"><div><Users size={19}/><span>พนักงาน <b>{employees.length}</b> คน</span></div><div><Check size={19}/><span>มาทำงานวันนี้ <b>{records.filter(r=>r.work_date===iso(today)).length}</b> คน</span></div></section>
