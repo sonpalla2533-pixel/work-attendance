@@ -26,7 +26,7 @@ export default function App() {
  async function toggleRecord(emp:Employee,date:string){ if(!supabase)return; const existing=records.find(r=>r.employee_id===emp.id&&r.work_date===date); const result=existing?await supabase.from('attendance_records').delete().eq('id',existing.id):await supabase.from('attendance_records').insert({employee_id:emp.id,work_date:date,status:'present'}); if(result.error)setNotice(result.error.message); else load(); }
  async function removeEmployee(emp:Employee){ if(!supabase||!confirm('ลบรายชื่อ '+emp.name+' ใช่หรือไม่?'))return; const {error}=await supabase.from('employees').update({is_active:false}).eq('id',emp.id); if(error)setNotice(error.message);else load(); }
  const days=useMemo(()=>{const start=new Date(month.getFullYear(),month.getMonth(),1),end=new Date(month.getFullYear(),month.getMonth()+1,0);return Array.from({length:end.getDate()},(_,i)=>new Date(start.getFullYear(),start.getMonth(),i+1));},[month]);
- const shortDays=days.filter(d=>d<=today).slice(-14);
+ const shortDays=days.slice(-4);
  const count=(id:string)=>records.filter(r=>r.employee_id===id).length;
  const isPresent=(id:string,d:Date)=>records.some(r=>r.employee_id===id&&r.work_date===iso(d));
  const goMonth=(delta:number)=>setMonth(new Date(month.getFullYear(),month.getMonth()+delta,1));
