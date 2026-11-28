@@ -7,3 +7,10 @@
 .warning-icon{background:#fff0e8;color:#d46a32}
 .confirm-warning{color:#c34242!important;font-size:11px!important;margin-top:12px!important}
 @media(max-width:650px){.clear-data{padding:8px 9px;font-size:11px;gap:4px}.summary{flex-wrap:wrap}.summary>div{min-width:calc(50% - 4px)}.summary>.clear-data{margin-left:auto}}
+
+th.wage-col{min-width:105px}
+td.wage-cell,td.wage-total{font-size:12px;font-weight:700;color:#285c9e;background:#f8fbff;white-space:nowrap;padding-left:9px;padding-right:9px}
+td.wage-total-label{background:#f3f7fd;color:#285c9e;text-align:left;padding:12px 14px;font-size:12px;font-weight:700;border-top:2px solid #dce7f6}
+td.wage-total{font-size:13px;background:#edf4ff;border-top:2px solid #dce7f6}
+tfoot td{border-bottom:0}
+@media(max-width:650px){th.wage-col{min-width:92px}td.wage-cell,td.wage-total{font-size:11px;padding-left:6px;padding-right:6px}td.wage-total-label{font-size:11px;padding:10px 8px}}
