@@ -90,3 +90,20 @@ footer{flex:0 0 auto;padding:7px 0 2px;font-size:9px}
  footer{padding:5px 0 1px;font-size:8px}
  .month-picker{position:absolute;z-index:4;left:7px;right:7px;top:105px;max-height:calc(100dvh - 115px);overflow:auto}
 }
+
+
+/* Mobile-friendly dialogs: keep every field and action inside the phone viewport */
+.overlay{padding:12px;overflow-y:auto;overscroll-behavior:contain}
+.dialog{width:min(360px,calc(100vw - 24px));max-width:100%;max-height:calc(100dvh - 24px);overflow-y:auto;overflow-x:hidden;padding:22px 18px}
+.dialog label{width:100%;margin:10px 0;text-align:left}
+.dialog label input{width:100%;max-width:100%;min-width:0}
+.dialog .full{width:100%;min-height:42px}
+@media(max-width:650px){
+ .overlay{padding:10px;align-items:center}
+ .dialog{width:calc(100vw - 28px);max-height:calc(100dvh - 20px);padding:20px 16px;border-radius:16px}
+ .dialog h3{font-size:17px;margin:5px 0 10px;padding:0 20px}
+ .dialog label{font-size:12px;margin:9px 0}
+ .dialog label input{font-size:14px;padding:9px 10px}
+ .dialog .full{margin-top:8px;min-height:40px;padding:9px 12px}
+ .dialog .close{right:10px;top:10px}
+}
