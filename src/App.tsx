@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { createClient, Session } from '@supabase/supabase-js';
+import { createClient, type Session } from '@supabase/supabase-js';
 import { CalendarDays, Check, ChevronLeft, ChevronRight, LogOut, Plus, X, Pencil, Trash2, Users, CalendarCheck } from 'lucide-react';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
