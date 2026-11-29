@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Plus, X, Pencil, Trash2, Users, CalendarCheck } from 'lucide-react';
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Plus, X, Trash2, Users, CalendarCheck } from 'lucide-react';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -103,7 +103,7 @@ export default function App() {
   </section>
   <section className="table-card"><div className="table-head"><div><h2>ตารางเช็คชื่อ</h2><p>แตะช่องวันที่เพื่อบันทึกการมาทำงาน · วันที่อนาคตไม่สามารถเช็คชื่อได้</p></div><span className="month-chip">{fmtMonth(month)}</span></div>
    <div className="table-scroll"><table><thead><tr><th className="name-col">รายชื่อพนักงาน</th>{shortDays.map(d=><th key={iso(d)} className={sameDay(d,today)?'today-col':''}>{d.getDate()}<small>{['อา','จ','อ','พ','พฤ','ศ','ส'][d.getDay()]}</small></th>)}<th className="total-col">รวมวัน</th><th className="wage-col">ค่าแรง</th></tr></thead>
-   <tbody>{employees.map(emp=><tr key={emp.id}><td className="name-cell"><button className="employee-name" onClick={()=>{setEditing(emp);setName(emp.name);setWageInput(String(emp.wage_per_day??0));}}>{emp.name}<Pencil size={12}/></button><button className="remove-name" onClick={()=>removeEmployee(emp)} title="ลบรายชื่อ"><Trash2 size={13}/></button></td>
+   <tbody>{employees.map(emp=><tr key={emp.id}><td className="name-cell"><button className="employee-name" onClick={()=>{setEditing(emp);setName(emp.name);setWageInput(String(emp.wage_per_day??0));}}>{emp.name}</button><button className="remove-name" onClick={()=>removeEmployee(emp)} title="ลบรายชื่อ"><Trash2 size={13}/></button></td>
    {shortDays.map(d=>{const record=records.find(r=>r.employee_id===emp.id&&r.work_date===iso(d));const future=d>today;return <td key={iso(d)} className={sameDay(d,today)?'today-col':''}><button disabled={future} className={'check-cell '+(record?'checked':'')} onClick={()=>record?setSelected(emp.id+'|'+iso(d)):toggleRecord(emp,iso(d))}>{record?(Number(record.day_fraction)===0.5?'1/2':<Check size={16}/>):''}</button></td>;})}
    <td className="total">{count(emp.id)}</td><td className="wage-cell">{fmtMoney(monthlyWage(emp))}</td></tr>)}</tbody><tfoot><tr><td className="wage-total-label" colSpan={5}>รวมค่าแรงทั้งหมด</td><td className="total">{fmtTotal(allDays)}</td><td className="wage-total">{fmtMoney(allWages)}</td></tr></tfoot></table>{!employees.length&&!busy&&<div className="empty"><Users size={28}/><b>ยังไม่มีรายชื่อพนักงาน</b><span>เพิ่มรายชื่อด้านล่างเพื่อเริ่มเช็คชื่อ</span></div>}</div>
    <div className="add-row"><input value={name} onChange={e=>setName(e.target.value)} placeholder="พิมพ์ชื่อพนักงานใหม่..." onKeyDown={e=>e.key==='Enter'&&addEmployee()}/><button className="primary" onClick={addEmployee}><Plus size={17}/>เพิ่มชื่อ</button></div>
