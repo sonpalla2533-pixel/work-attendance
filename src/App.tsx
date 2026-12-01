@@ -37,7 +37,7 @@ export default function App() {
   setBusy(true);
   setRecords([]);
   const start=new Date(month.getFullYear(),month.getMonth(),1);
-  const end=new Date(month.getFullYear(),month.getMonth()+1,0);
+  const end=new Date(month.getFullYear(),month.getMonth()+1,3);
   const [e,r]=await Promise.all([
    supabase.from('employees').select('*').eq('is_active',true).order('sort_order'),
    supabase.from('attendance_records').select('*').gte('work_date',iso(start)).lte('work_date',iso(end))
@@ -86,21 +86,21 @@ export default function App() {
   else {setConfirmClear(false);setSelected(null);setNotice('ลบข้อมูลเช็คชื่อเดือน'+fmtMonth(month)+'เรียบร้อยแล้ว');load();}
  }
  const days=useMemo(()=>{const start=new Date(month.getFullYear(),month.getMonth(),1),end=new Date(month.getFullYear(),month.getMonth()+1,0);return Array.from({length:end.getDate()},(_,i)=>new Date(start.getFullYear(),start.getMonth(),i+1));},[month]);
- const shortDays=useMemo(()=>{const end=Math.max(1,Math.min(focusDate.getDate(),days.length));const start=Math.max(1,end-3);return days.slice(start-1,end);},[days,focusDate]);
+ const shortDays=useMemo(()=>{const startDay=Math.max(1,focusDate.getDate()-2);return Array.from({length:4},(_,i)=>new Date(month.getFullYear(),month.getMonth(),startDay+i));},[month,focusDate]);
  const daySum=(id:string)=>records.filter(r=>r.employee_id===id).reduce((sum,r)=>sum+Number(r.day_fraction??1),0);
  const count=(id:string)=>fmtTotal(daySum(id));
  const monthlyWage=(emp:Employee)=>daySum(emp.id)*Number(emp.wage_per_day??0);
  const allWages=employees.reduce((sum,emp)=>sum+monthlyWage(emp),0);
  const allDays=employees.reduce((sum,emp)=>sum+daySum(emp.id),0);
  const isPresent=(id:string,d:Date)=>records.some(r=>r.employee_id===id&&r.work_date===iso(d));
- const goMonth=(delta:number)=>{const target=new Date(month.getFullYear(),month.getMonth()+delta,1);setMonth(target);const current=new Date(today.getFullYear(),today.getMonth(),1);if(target.getTime()===current.getTime())setFocusDate(today);else if(target<current)setFocusDate(new Date(target.getFullYear(),target.getMonth()+1,0));else setFocusDate(target);};
+ const goMonth=(delta:number)=>{const target=new Date(month.getFullYear(),month.getMonth()+delta,1);setMonth(target);setFocusDate(target);};
  const selectedParts=selected?.includes('|')?selected.split('|'):null;
  const selectedRecord=selectedParts?records.find(r=>r.employee_id===selectedParts[0]&&r.work_date===selectedParts[1]):undefined;
  const selectedEmployee=selectedParts?employees.find(e=>e.id===selectedParts[0]):undefined;
  return <main className="app">
   <header className="topbar"><div className="brand"><span className="brand-icon small"><CalendarCheck size={21}/></span><div><b>เช็คชื่อการทำงาน</b><small>ระบบบันทึกเวลาทำงาน</small></div></div></header>
   <section className="toolbar"><button className="month-title" onClick={()=>setCalendar(!calendar)}><CalendarDays size={19}/>{fmtMonth(month)}<span className="hint">ดูทั้งเดือน</span></button><div className="month-nav"><button className="icon-btn" onClick={()=>goMonth(-1)}><ChevronLeft/></button><button className="icon-btn" onClick={()=>goMonth(1)}><ChevronRight/></button></div></section>
-  {calendar&&<section className="month-picker"><div className="picker-head"><button className="icon-btn" onClick={()=>goMonth(-1)}><ChevronLeft/></button><b>{month.getFullYear()+543}</b><button className="icon-btn" onClick={()=>goMonth(1)}><ChevronRight/></button></div><div className="months">{thaiMonths.map((m,i)=><button className={i===month.getMonth()?'chosen':''} key={m} onClick={()=>{const target=new Date(month.getFullYear(),i,1);setMonth(target);const current=new Date(today.getFullYear(),today.getMonth(),1);if(target.getTime()===current.getTime())setFocusDate(today);else if(target<current)setFocusDate(new Date(target.getFullYear(),target.getMonth()+1,0));else setFocusDate(target);setCalendar(false);}}>{m}</button>)}</div><div className="date-grid">{days.map(d=><button key={iso(d)} disabled={d>today} className={sameDay(d,today)?'today':''} onClick={()=>{setMonth(new Date(d.getFullYear(),d.getMonth(),1));setFocusDate(d);setCalendar(false);}}>{d.getDate()}</button>)}</div></section>}
+  {calendar&&<section className="month-picker"><div className="picker-head"><button className="icon-btn" onClick={()=>goMonth(-1)}><ChevronLeft/></button><b>{month.getFullYear()+543}</b><button className="icon-btn" onClick={()=>goMonth(1)}><ChevronRight/></button></div><div className="months">{thaiMonths.map((m,i)=><button className={i===month.getMonth()?'chosen':''} key={m} onClick={()=>{const target=new Date(month.getFullYear(),i,1);setMonth(target);setFocusDate(target);setCalendar(false);}}>{m}</button>)}</div><div className="date-grid">{days.map(d=><button key={iso(d)} disabled={d>today} className={sameDay(d,today)?'today':''} onClick={()=>{setMonth(new Date(d.getFullYear(),d.getMonth(),1));setFocusDate(d);setCalendar(false);}}>{d.getDate()}</button>)}</div></section>}
   <section className="summary">
    <div><Users size={19}/><span>พนักงาน <b>{employees.length}</b> คน</span></div>
    <div><Check size={19}/><span>มาทำงานวันนี้ <b>{records.filter(r=>r.work_date===iso(today)).length}</b> คน</span></div>
