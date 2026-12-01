@@ -36,12 +36,11 @@ export default function App() {
   const request=++requestId.current;
   setBusy(true);
   setRecords([]);
-  // Include the complete previous month plus the selected month in cumulative totals.
-  const start=new Date(month.getFullYear(),month.getMonth()-1,1);
-  const end=new Date(month.getFullYear(),month.getMonth()+1,0);
+  // Load the complete attendance history so records remain visible across month boundaries
+  // and each employee's day/wage totals stay cumulative regardless of the displayed dates.
   const [e,r]=await Promise.all([
    supabase.from('employees').select('*').eq('is_active',true).order('sort_order'),
-   supabase.from('attendance_records').select('*').gte('work_date',iso(start)).lte('work_date',iso(end))
+   supabase.from('attendance_records').select('*').order('work_date',{ascending:true})
   ]);
   if(request!==requestId.current)return;
   if(e.error||r.error)setNotice(e.error?.message||r.error?.message||'โหลดข้อมูลไม่สำเร็จ');
