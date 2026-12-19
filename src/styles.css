@@ -140,3 +140,9 @@ footer{flex:0 0 auto;padding:7px 0 2px;font-size:9px}
   .add-row { overflow:hidden; }
   .table-scroll { overflow:hidden; }
 }
+
+/* Select an employee before deleting attendance records for the shown month */
+.delete-employee-list{display:flex;flex-direction:column;gap:6px;max-height:32dvh;overflow-y:auto;margin:12px 0;}
+.delete-employee-option{display:flex;align-items:center;justify-content:space-between;width:100%;border:1px solid #f0d7d7;background:#fffafa;color:#35445b;border-radius:9px;padding:10px 12px;font-size:13px;text-align:left;}
+.delete-employee-option svg{color:#c34242;flex-shrink:0;}
+.delete-employee-option:hover{background:#fff0f0;}
