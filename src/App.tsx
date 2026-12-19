@@ -29,6 +29,8 @@ export default function App() {
  const [busy,setBusy] = useState(false);
  const [notice,setNotice] = useState('');
  const [confirmClear,setConfirmClear] = useState(false);
+ const [deletionPicker,setDeletionPicker] = useState(false);
+ const [deleteEmployeeConfirm,setDeleteEmployeeConfirm] = useState<Employee|null>(null);
  const today = new Date(); today.setHours(0,0,0,0);
  useEffect(()=>{ load(); return ()=>{requestId.current++;}; },[month]);
  async function load(){
@@ -77,13 +79,15 @@ export default function App() {
   const {error}=await supabase.from('employees').update({is_active:false}).eq('id',emp.id);
   if(error)setNotice(error.message);else load();
  }
- async function clearMonth(){
+ async function clearMonth(employeeId?:string){
   if(!supabase)return;
   const start=iso(new Date(month.getFullYear(),month.getMonth(),1));
   const end=iso(new Date(month.getFullYear(),month.getMonth()+1,0));
-  const {error}=await supabase.from('attendance_records').delete().gte('work_date',start).lte('work_date',end);
+  let deletion=supabase.from('attendance_records').delete().gte('work_date',start).lte('work_date',end);
+  if(employeeId) deletion=deletion.eq('employee_id',employeeId);
+  const {error}=await deletion;
   if(error)setNotice(error.message);
-  else {setConfirmClear(false);setSelected(null);setNotice('ลบข้อมูลเช็คชื่อเดือน'+fmtMonth(month)+'เรียบร้อยแล้ว');load();}
+  else {setConfirmClear(false);setDeletionPicker(false);setDeleteEmployeeConfirm(null);setSelected(null);setNotice(employeeId?'ลบข้อมูลเช็คชื่อของพนักงานเรียบร้อยแล้ว':'ลบข้อมูลเช็คชื่อเดือน'+fmtMonth(month)+'เรียบร้อยแล้ว');load();}
  }
  const days=useMemo(()=>{const start=new Date(month.getFullYear(),month.getMonth(),1),end=new Date(month.getFullYear(),month.getMonth()+1,0);return Array.from({length:end.getDate()},(_,i)=>new Date(start.getFullYear(),start.getMonth(),i+1));},[month]);
  const shortDays=useMemo(()=>Array.from({length:4},(_,i)=>new Date(windowStart.getFullYear(),windowStart.getMonth(),windowStart.getDate()+i)),[windowStart]);
@@ -105,7 +109,7 @@ export default function App() {
   <section className="summary">
    <div><Users size={19}/><span>พนักงาน <b>{employees.length}</b> คน</span></div>
    <div><Check size={19}/><span>มาทำงานวันนี้ <b>{records.filter(r=>r.work_date===iso(today)).length}</b> คน</span></div>
-   <button className="clear-data" onClick={()=>setConfirmClear(true)}><Trash2 size={16}/>ลบข้อมูล</button>
+   <button className="clear-data" onClick={()=>setDeletionPicker(true)}><Trash2 size={16}/>ลบข้อมูล</button>
   </section>
   <section className="table-card"><div className="table-head"><div><h2>ตารางเช็คชื่อ</h2><p>แตะช่องวันที่เพื่อบันทึกการมาทำงาน · วันที่อนาคตไม่สามารถเช็คชื่อได้</p></div><span className="month-chip">{fmtMonth(month)}</span></div>
    <div className="table-scroll"><table><thead><tr><th className="name-col">รายชื่อพนักงาน</th>{shortDays.map(d=><th key={iso(d)} className={sameDay(d,today)?'today-col':''}>{d.getDate()}<small>{['อา','จ','อ','พ','พฤ','ศ','ส'][d.getDay()]}</small></th>)}<th className="total-col">รวมวัน</th><th className="wage-col">ค่าแรง</th></tr></thead>
@@ -122,6 +126,8 @@ export default function App() {
     : <button className="halfday full" onClick={()=>setDayFraction(selectedRecord,0.5)}>มาทำงานครึ่งวัน (0.5)</button>}
    <button className="danger full" onClick={()=>{if(selectedEmployee)toggleRecord(selectedEmployee,selectedRecord.work_date);setSelected(null);}}>ลบการเช็คชื่อ</button><button className="secondary full" onClick={()=>setSelected(null)}>ปิด</button>
   </div></div>}
+  {deletionPicker&&<div className="overlay" onClick={()=>setDeletionPicker(false)}><div className="dialog confirm-dialog" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setDeletionPicker(false)}><X/></button><div className="dialog-icon warning-icon"><Trash2/></div><h3>เลือกพนักงานเพื่อลบข้อมูล</h3><p>เลือกเพื่อลบการเช็คชื่อของพนักงานในเดือน {fmtMonth(month)}</p><div className="delete-employee-list">{employees.map(emp=><button key={emp.id} className="delete-employee-option" onClick={()=>{setDeletionPicker(false);setDeleteEmployeeConfirm(emp);}}><span>{emp.name}</span><Trash2 size={16}/></button>)}</div><button className="danger full" onClick={()=>{setDeletionPicker(false);setConfirmClear(true);}}>ลบข้อมูลทุกคนในเดือนนี้</button><button className="secondary full" onClick={()=>setDeletionPicker(false)}>ยกเลิก</button></div></div>}
+  {deleteEmployeeConfirm&&<div className="overlay" onClick={()=>setDeleteEmployeeConfirm(null)}><div className="dialog confirm-dialog" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setDeleteEmployeeConfirm(null)}><X/></button><div className="dialog-icon warning-icon"><Trash2/></div><h3>ยืนยันการลบข้อมูล</h3><p>ต้องการลบข้อมูลเช็คชื่อของ</p><p className="detail-name">{deleteEmployeeConfirm.name}</p><p>เฉพาะเดือน {fmtMonth(month)} ใช่หรือไม่?</p><p className="confirm-warning">ข้อมูลที่ลบแล้วจะไม่สามารถกู้คืนได้</p><button className="danger full" onClick={()=>clearMonth(deleteEmployeeConfirm.id)}>ยืนยันลบข้อมูล</button><button className="secondary full" onClick={()=>setDeleteEmployeeConfirm(null)}>ยกเลิก</button></div></div>}
   {confirmClear&&<div className="overlay" onClick={()=>setConfirmClear(false)}><div className="dialog confirm-dialog" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setConfirmClear(false)}><X/></button><div className="dialog-icon warning-icon"><Trash2/></div><h3>ยืนยันการลบข้อมูล</h3><p>ต้องการลบข้อมูลเช็คชื่อทั้งหมดของ</p><p className="detail-name">{fmtMonth(month)} ใช่หรือไม่?</p><p className="confirm-warning">ข้อมูลที่ลบแล้วจะไม่สามารถกู้คืนได้</p><button className="danger full" onClick={clearMonth}>ยืนยันลบข้อมูล</button><button className="secondary full" onClick={()=>setConfirmClear(false)}>ยกเลิก</button></div></div>}
   {editing&&<div className="overlay" onClick={()=>setEditing(null)}><div className="dialog" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setEditing(null)}><X/></button><h3>แก้ไขรายชื่อพนักงาน</h3><label>ชื่อพนักงาน<input value={name} onChange={e=>setName(e.target.value)}/></label><label>ค่าแรงต่อวัน (บาท)<input type="number" min="0" step="0.01" inputMode="decimal" value={wageInput} onChange={e=>setWageInput(e.target.value)} placeholder="เช่น 400"/></label><button className="primary full" onClick={saveRename}>บันทึก</button><button className="secondary full" onClick={()=>setEditing(null)}>ยกเลิก</button></div></div>}
   <footer>ระบบเช็คชื่อการทำงาน · ข้อมูลบันทึกออนไลน์</footer>
